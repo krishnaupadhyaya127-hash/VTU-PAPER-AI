@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VTU PaperAI Studio — OBE Question Generator &amp; Concept Evaluator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261203" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar no-print">
+      <div class="brand">
+        <div class="brand-logo">V</div>
+        <div>
+          <div class="brand-name">VTU PaperAI</div>
+          <div class="brand-sub">OBE &amp; Evaluation Studio</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="vault">
+          <span class="nav-icon">📚</span>
+          <span>Subject Vault &amp; PYQs</span>
+        </button>
+        <button class="nav-item" data-tab="generator">
+          <span class="nav-icon">⚡</span>
+          <span>AI Paper Studio</span>
+        </button>
+        <button class="nav-item" data-tab="builder">
+          <span class="nav-icon">🧩</span>
+          <span>Drag &amp; Drop Builder</span>
+        </button>
+        <button class="nav-item" data-tab="evaluator">
+          <span class="nav-icon">📷</span>
+          <span>Camera Evaluator</span>
+        </button>
+      </nav>
+
+      <!-- TRACKPAD PANEL (sidebar) -->
+      <div class="sidebar-trackpad-panel" id="sidebar-trackpad-panel">
+        <div class="trackpad-panel-head">
+          <span>✏️ Diagram Pad</span>
+          <button class="icon-close" id="sidebar-pad-close">✕</button>
+        </div>
+        <div class="trackpad-selected-q" id="trackpad-selected-q-label">
+          <span class="muted small">Drag <strong>✏️ Diagram Pad</strong> onto any question to draw &amp; attach.</span>
+        </div>
+        <div class="pad-toolbar-mini">
+          <div class="pad-group">
+            <button type="button" class="pad-tool active" data-tool="pen">✏️</button>
+            <button type="button" class="pad-tool" data-tool="eraser">🧽</button>
+          </div>
+          <div class="pad-group">
+            <button type="button" class="pad-tool" data-tool="stamp-state">◯</button>
+            <button type="button" class="pad-tool" data-tool="stamp-accept">◎</button>
+            <button type="button" class="pad-tool" data-tool="stamp-arrow">➝</button>
+            <button type="button" class="pad-tool" data-tool="stamp-box">▭</button>
+            <button type="button" class="pad-tool" data-tool="stamp-resistor">⚡</button>
+          </div>
+          <div class="pad-group">
+            <input type="color" id="sidebar-pad-color" value="#1e293b" title="Color" />
+            <button type="button" class="pad-tool" id="sidebar-pad-undo">↩</button>
+            <button type="button" class="pad-tool" id="sidebar-pad-clear">🗑</button>
+          </div>
+        </div>
+        <div class="sidebar-canvas-wrap">
+          <canvas id="sidebar-diagram-canvas" width="200" height="160"></canvas>
+        </div>
+        <button class="btn btn-primary btn-block mt-sm" id="sidebar-pad-save">💾 Attach to Selected Question</button>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-block" id="btn-open-trackpad-sidebar" draggable="true" title="Drag onto any question (or click to open)">
+          ✏️ Diagram Pad <span class="drag-chip">Drag to Q</span>
+        </button>
+        <div class="engine-pill mt-sm" id="engine-status-pill">
+          <span class="dot"></span>
+          <span id="engine-status-text">Checking engine...</span>
+        </div>
+        <div class="scheme-note">VTU 2022 Scheme · CO / PO / RBT L1–L6</div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-wrap">
+      <!-- Top Faculty Context Bar -->
+      <header class="topbar no-print">
+        <div class="context-selectors">
+          <div class="ctx-field">
+            <label for="select-year">Year</label>
+            <select id="select-year">
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3" selected>3rd Year</option>
+              <option value="4">4th Year</option>
+            </select>
+          </div>
+          <div class="ctx-field">
+            <label for="select-sem">Semester</label>
+            <select id="select-sem">
+              <option value="1">Sem 1</option>
+              <option value="2">Sem 2</option>
+              <option value="3">Sem 3</option>
+              <option value="4">Sem 4</option>
+              <option value="5" selected>Sem 5</option>
+              <option value="6">Sem 6</option>
+              <option value="7">Sem 7</option>
+              <option value="8">Sem 8</option>
+            </select>
+          </div>
+          <div class="ctx-field ctx-subject">
+            <label for="select-subject">Active Subject</label>
+            <select id="select-subject"></select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-open-add-subject">
+            + Add Subject
+          </button>
+        </div>
+
+        <div class="topbar-meta" id="topbar-subject-badges"></div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="content">
+        <!-- TAB 1: SUBJECT VAULT & PYQS -->
+        <section class="tab-panel active" id="tab-vault">
+          <div class="panel-header">
+            <div>
+              <h1 id="vault-subject-title">Subject Knowledge Vault</h1>
+              <p class="subtitle" id="vault-subject-sub">Complete module notes, PYQ hotspot weights, and diagram-ready question bank.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-outline" id="btn-open-add-question">+ Add Question / Diagram</button>
+              <button class="btn btn-primary" id="btn-open-upload-pyq">+ Upload PYQ PDF</button>
+            </div>
+          </div>
+
+          <div class="grid-two-col">
+            <!-- Left: 5 Modules -->
+            <div class="card">
+              <div class="card-head">
+                <h2>5-Module Syllabus &amp; Notes</h2>
+                <span class="badge badge-indigo" id="vault-mod-count">5 Modules</span>
+              </div>
+              <!-- Upload section: shown at top of vault, not per-module -->
+              <div class="vault-upload-row" id="vault-upload-row">
+                <label class="btn btn-outline btn-sm file-btn">
+                  📄 Upload Module Notes (.pdf / .docx / .txt)
+                  <input type="file" accept=".pdf,.docx,.txt" id="vault-notes-upload-input" hidden />
+                </label>
+                <select id="vault-notes-upload-mod" class="select-compact">
+                  <option value="1">Module 1</option>
+                  <option value="2">Module 2</option>
+                  <option value="3">Module 3</option>
+                  <option value="4">Module 4</option>
+                  <option value="5">Module 5</option>
+                </select>
+              </div>
+              <div id="vault-modules-list" class="stack-list"></div>
+            </div>
+
+            <!-- Right: PYQ Hotspots & Uploaded PYQs -->
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-head">
+                  <h2>PYQ Topic Hotspots</h2>
+                  <span class="badge badge-amber">Importance Weighting</span>
+                </div>
+                <p class="muted small">High-frequency topics extracted from uploaded VTU past papers automatically guide AI generation while preventing consecutive exact-paper repeats.</p>
+                <div id="vault-hotspots-list" class="hotspot-bars"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h2>Uploaded Previous Year Papers</h2>
+                  <span class="badge badge-slate" id="vault-pyq-count">0 Papers</span>
+                </div>
+                <div id="vault-pyqs-list" class="stack-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-lg">
+            <div class="card-head">
+              <h2>Indexed Question Bank (Descriptive &amp; OMR)</h2>
+              <div class="pill-group" id="vault-bank-filter">
+                <button class="pill active" data-filter="all">All</button>
+                <button class="pill" data-filter="descriptive">Descriptive</button>
+                <button class="pill" data-filter="omr">OMR / MCQ</button>
+                <button class="pill" data-filter="diagram">With Diagrams</button>
+              </div>
+            </div>
+            <div id="vault-question-bank" class="bank-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: AI PAPER STUDIO -->
+        <section class="tab-panel" id="tab-generator">
+          <div class="panel-header no-print">
+            <div>
+              <h1>AI VTU Question Paper Studio</h1>
+              <p class="subtitle">Generate 1–4 shuffled sets under strict VTU CO/PO/Bloom's rules with non-repetition cooldown.</p>
+            </div>
+            <div class="header-actions">
+              <span class="cooldown-pill" id="gen-cooldown-status">Cooldown Guard Active</span>
+              <button class="btn btn-outline" id="btn-print-paper">🖨️ Export / Print VTU PDF</button>
+            </div>
+          </div>
+
+          <div class="generator-layout">
+            <!-- Config Card -->
+            <aside class="card config-card no-print">
+              <h2>Exam Blueprint</h2>
+
+              <div class="form-group">
+                <label>Exam Format</label>
+                <div class="segmented" id="gen-mode-group">
+                  <button type="button" class="seg-btn active" data-mode="SEE">VTU SEE</button>
+                  <button type="button" class="seg-btn" data-mode="CIE">CIE Test</button>
+                  <button type="button" class="seg-btn" data-mode="OMR">OMR / MCQ</button>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="gen-marks">Max Marks</label>
+                  <input type="number" id="gen-marks" value="100" min="10" max="100" step="5" />
+                </div>
+                <div class="form-group">
+                  <label for="gen-session">Exam Session</label>
+                  <input type="text" id="gen-session" value="Dec.2026 / Jan.2027" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="gen-module-coverage">Modules Included in Exam (Full / Half for CIE)</label>
+                <select id="gen-module-coverage" class="mb-sm">
+                  <option value="custom">Custom Full Modules (Checked below)</option>
+                  <option value="1.5">1.5 Modules (M1 + ½ M2)</option>
+                  <option value="2">2.0 Modules (M1, M2)</option>
+                  <option value="2.5">2.5 Modules (M1, M2 + ½ M3)</option>
+                  <option value="3">3.0 Modules (M1–M3)</option>
+                  <option value="3.5">3.5 Modules (M1–M3 + ½ M4)</option>
+                  <option value="4">4.0 Modules (M1–M4)</option>
+                  <option value="4.5">4.5 Modules (M1–M4 + ½ M5)</option>
+                  <option value="5">5.0 Modules (All 5 Modules)</option>
+                </select>
+                <div class="module-checks" id="gen-modules-checks"></div>
+              </div>
+
+              <div class="form-group">
+                <label>Number of Shuffled Sets</label>
+                <div class="segmented" id="gen-sets-group">
+                  <button type="button" class="seg-btn active" data-sets="1">1 Set</button>
+                  <button type="button" class="seg-btn" data-sets="2">2 Sets</button>
+                  <button type="button" class="seg-btn" data-sets="3">3 Sets</button>
+                  <button type="button" class="seg-btn" data-sets="4">4 Sets</button>
+                </div>
+                <small class="muted">Generates Set A–D with shuffled question order &amp; A/B/C/D options.</small>
+              </div>
+
+              <label class="toggle-row">
+                <input type="checkbox" id="gen-prioritize-pyq" checked />
+                <span>Prioritize PYQ High-Weightage Concepts</span>
+              </label>
+
+              <button class="btn btn-primary btn-block mt-md" id="btn-generate-paper">
+                ⚡ Generate VTU Question Paper
+              </button>
+
+              <div class="divider"></div>
+              <h3>Recent Paper History</h3>
+              <div id="gen-history-list" class="history-list"></div>
+            </aside>
+
+            <!-- Output Viewer -->
+            <div class="paper-stage">
+              <div class="stage-toolbar no-print" id="gen-stage-toolbar" style="display:none;">
+                <div class="set-tabs" id="gen-set-tabs"></div>
+                <div class="pill-group" id="gen-view-tabs">
+                  <button class="pill active" data-view="paper">Question Paper</button>
+                  <button class="pill" data-view="key">Model Key &amp; Rubric</button>
+                  <button class="pill" data-view="audit">CO/PO Audit</button>
+                </div>
+              </div>
+
+              <div id="gen-empty-state" class="empty-card no-print">
+                <div class="empty-icon">📄</div>
+                <h3>Configure &amp; Click Generate</h3>
+                <p>Choose SEE (100M), CIE (custom marks/modules), or OMR (A/B/C/D) and select 1–4 shuffled sets.</p>
+              </div>
+
+              <div id="gen-paper-render"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MANUAL DRAG & DROP BUILDER -->
+        <section class="tab-panel" id="tab-builder">
+          <div class="panel-header no-print">
+            <div>
+              <h1>Manual Paper Builder + AI VTU Coach</h1>
+              <p class="subtitle">Pick exam details, click Prepare, and drag-and-drop questions from modules with live CO/PO/RBT guidance.</p>
+            </div>
+            <div class="header-actions">
+              <select id="bld-mode" class="select-compact">
+                <option value="SEE">SEE (100M · 5 Mod)</option>
+                <option value="CIE">CIE (40M · Custom)</option>
+                <option value="OMR">OMR / MCQ (20M)</option>
+              </select>
+              <input type="number" id="bld-marks" class="input-compact" value="100" min="10" max="100" step="5" title="Target Marks" />
+              <button class="btn btn-primary" id="btn-prepare-builder">✨ Prepare Workspace</button>
+              <button class="btn btn-outline" id="btn-toggle-write-panel">✍️ Write Question</button>
+              <button class="btn btn-outline" id="btn-print-manual">🖨️ Print Paper</button>
+            </div>
+          </div>
+
+          <div class="builder-grid">
+            <!-- Left: Module Question Source -->
+            <div class="card builder-source no-print">
+              <div class="card-head">
+                <h2>Module Questions</h2>
+                <select id="bld-mod-filter" class="select-compact">
+                  <option value="all">All Modules</option>
+                </select>
+              </div>
+              <div class="pill-group mb-sm" id="bld-cat-filter">
+                <button class="pill active" data-cat="all">All</button>
+                <button class="pill" data-cat="basic">1. Basic</button>
+                <button class="pill" data-cat="numerical">2. Numerical</button>
+                <button class="pill" data-cat="medium">3. Medium</button>
+                <button class="pill" data-cat="hots">4. HOTS</button>
+              </div>
+              <div id="bld-source-list" class="drag-source-list"></div>
+            </div>
+
+            <!-- Center: Drop Slots -->
+            <div class="card builder-canvas" id="bld-canvas-area">
+              <div class="card-head no-print">
+                <h2>Paper Blueprint Slots (Drag, Write, or Drop Diagram Pad)</h2>
+                <span class="badge badge-indigo" id="bld-slot-summary">Click "Prepare Workspace"</span>
+              </div>
+              <div class="bld-write-panel no-print" id="bld-write-panel" style="display:none;">
+                <div class="module-row-top mb-sm">
+                  <strong>✍️ Write Custom Question (with Diagram Pad Support)</strong>
+                  <button type="button" class="icon-close" id="btn-close-write-panel">✕</button>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="bld-write-target-slot">Target Paper Slot</label>
+                    <select id="bld-write-target-slot"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="bld-write-mod">Module</label>
+                    <select id="bld-write-mod">
+                      <option value="1">Module 1</option>
+                      <option value="2">Module 2</option>
+                      <option value="3">Module 3</option>
+                      <option value="4">Module 4</option>
+                      <option value="5">Module 5</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row-3">
+                  <div class="form-group">
+                    <label for="bld-write-marks">Marks</label>
+                    <input type="number" id="bld-write-marks" value="10" min="1" max="20" />
+                  </div>
+                  <div class="form-group">
+                    <label for="bld-write-bloom">Bloom's Level</label>
+                    <select id="bld-write-bloom">
+                      <option value="L1">L1 (Remember)</option>
+                      <option value="L2" selected>L2 (Understand)</option>
+                      <option value="L3">L3 (Apply)</option>
+                      <option value="L4">L4 (Analyze)</option>
+                      <option value="L5">L5 (Evaluate)</option>
+                      <option value="L6">L6 (Create)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="bld-write-co">CO Mapping</label>
+                    <select id="bld-write-co">
+                      <option value="CO1">CO1</option>
+                      <option value="CO2">CO2</option>
+                      <option value="CO3">CO3</option>
+                      <option value="CO4">CO4</option>
+                      <option value="CO5">CO5</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group mt-sm">
+                  <label for="bld-write-text">Write Your Question</label>
+                  <textarea id="bld-write-text" rows="3" placeholder="Type your custom question here... Afterward, drag ✏️ Diagram Pad onto the slot to attach a diagram."></textarea>
+                </div>
+                <div class="module-row-top mt-sm">
+                  <label class="toggle-row" style="margin:0;">
+                    <input type="checkbox" id="bld-write-save-bank" checked />
+                    <span>Also save to Subject Question Bank</span>
+                  </label>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-apply-written-q">✅ Apply to Slot</button>
+                </div>
+              </div>
+              <div id="bld-slots-container" class="slots-container"></div>
+            </div>
+
+            <!-- Right: Live AI Compliance Meter -->
+            <aside class="card builder-coach no-print">
+              <h2>Live VTU AI Coach</h2>
+              <div class="score-ring-wrap">
+                <div class="score-ring" id="bld-compliance-score">--</div>
+                <div>
+                  <div class="score-title" id="bld-compliance-label">Awaiting Paper</div>
+                  <div class="muted small" id="bld-marks-status">0 / 100 Marks</div>
+                </div>
+              </div>
+
+              <div class="meter-block">
+                <div class="meter-label">
+                  <span>LOTS (L1–L2) vs HOTS (L3–L6)</span>
+                  <span id="bld-bloom-ratio">0% / 0%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="bld-bloom-bar" style="width:0%"></div></div>
+              </div>
+
+              <div class="meter-block">
+                <div class="meter-label"><span>CO Coverage</span></div>
+                <div id="bld-co-chips" class="chip-row"></div>
+              </div>
+
+              <div class="meter-block">
+                <div class="meter-label"><span>PO Matrix Covered</span></div>
+                <div id="bld-po-chips" class="chip-row"></div>
+              </div>
+
+              <div class="divider"></div>
+              <h3>AI Rules Guidance</h3>
+              <div id="bld-coach-messages" class="coach-list">
+                <div class="coach-item">Prepare a workspace and drag questions into the slots to receive live VTU OBE validation.</div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 4: CAMERA EVALUATOR & GRADEBOOK -->
+        <section class="tab-panel" id="tab-evaluator">
+          <div class="panel-header">
+            <div>
+              <h1>Auto Page-Turn Camera Evaluator</h1>
+              <p class="subtitle">Subject-scoped continuous evaluation: flip answer pages under the camera for concept-based &amp; OMR grading.</p>
+            </div>
+            <div class="header-actions">
+              <span class="badge badge-emerald" id="eval-subject-badge">Subject: BCS503</span>
+            </div>
+          </div>
+
+          <div class="eval-grid">
+            <!-- Left: Camera & Controls -->
+            <div class="card">
+              <div class="card-head">
+                <h2>Live Desk / Phone Scanner</h2>
+                <div class="segmented" id="eval-mode-group">
+                  <button type="button" class="seg-btn active" data-evalmode="descriptive">Descriptive</button>
+                  <button type="button" class="seg-btn" data-evalmode="omr">OMR Sheet</button>
+                </div>
+              </div>
+
+              <div class="form-row-3 mb-sm">
+                <div class="form-group">
+                  <label for="eval-usn">Student USN</label>
+                  <input type="text" id="eval-usn" value="1VT22CS042" />
+                </div>
+                <div class="form-group">
+                  <label for="eval-page-num">Page #</label>
+                  <input type="number" id="eval-page-num" value="1" min="1" />
+                </div>
+                <div class="form-group">
+                  <label for="eval-bundle-select">Rubric / Set</label>
+                  <select id="eval-bundle-select"></select>
+                </div>
+              </div>
+
+              <div class="camera-stage">
+                <video id="eval-video" autoplay playsinline muted></video>
+                <canvas id="eval-capture-canvas" style="display:none;"></canvas>
+                <div class="camera-overlay" id="eval-camera-overlay">
+                  <div class="cam-status-pill" id="cam-auto-status">Camera Idle</div>
+                  <div class="stability-bar"><div id="stability-fill"></div></div>
+                </div>
+              </div>
+
+              <div class="cam-controls">
+                <button class="btn btn-primary" id="btn-start-camera">📷 Open Camera</button>
+                <button class="btn btn-outline" id="btn-snap-evaluate">📸 Snap Page</button>
+                <button class="btn btn-outline" id="btn-simulate-flip" title="Simulate turning and snapping a page">🧪 Simulate Flip</button>
+                <button class="btn btn-primary" id="btn-evaluate-booklet" disabled>✅ Finish &amp; Evaluate Booklet (0)</button>
+                <button class="btn btn-rose" id="btn-stop-session" style="display:none;">⏹ Stop Camera</button>
+                <label class="btn btn-outline file-btn">
+                  📁 Upload Booklet Pages
+                  <input type="file" id="eval-file-upload" accept="image/*" multiple hidden />
+                </label>
+              </div>
+
+              <div class="booklet-queue mt-sm" id="eval-booklet-queue">
+                <div class="muted small">Show the answer book to the camera and flip pages — each turn snaps a page here. Click <strong>Finish &amp; Evaluate Booklet</strong> once all pages are snapped.</div>
+              </div>
+
+              <div class="eval-toggles mt-sm">
+                <label class="toggle-row">
+                  <input type="checkbox" id="eval-auto-flip" checked />
+                  <span>Auto-Snap on Page Turn (holds camera open — flip all pages in sequence)</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="eval-lenient-mode" checked />
+                  <span>Concept-First Lenient Grading (evaluates meaning, steps &amp; diagrams)</span>
+                </label>
+              </div>
+              <div class="form-group mt-sm">
+                <label for="eval-answer-transcript">Written Answer Content / Notes (Optional — enhances offline concept matching)</label>
+                <textarea id="eval-answer-transcript" rows="2" placeholder="Optional: paste/type key answer concepts written on the page (e.g., DFA definition, pumping lemma proof)..."></textarea>
+              </div>
+            </div>
+
+            <!-- Right: Latest Result & Overrides -->
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-head">
+                  <h2>Latest Page Evaluation</h2>
+                  <span class="badge badge-indigo" id="eval-engine-badge">Ready</span>
+                </div>
+                <div id="eval-latest-result">
+                  <div class="empty-mini">Open the camera and flip a page (or click <strong>Simulate Page Flip</strong>) to see real-time content-based basic &amp; complex scoring.</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <h2>Content &amp; CO Attainment Analytics</h2>
+                  <span class="badge badge-emerald" id="eval-pages-count">0 Pages Graded</span>
+                </div>
+                <div id="eval-complexity-analytics" class="complexity-analytics-grid mb-sm"></div>
+                <div id="eval-co-attainment" class="hotspot-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-lg">
+            <div class="card-head">
+              <h2>Class Gradebook (Multi-Page USN Aggregation)</h2>
+              <button class="btn btn-sm btn-outline" id="btn-next-student">Next Student USN →</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student USN</th>
+                    <th>Pages Scanned</th>
+                    <th>Mode</th>
+                    <th>Awarded Marks</th>
+                    <th>Percentage</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="gradebook-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD SUBJECT -->
+  <div class="modal-backdrop" id="modal-add-subject">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>+ Add New Subject</h2>
+        <button class="icon-close" data-close="modal-add-subject">✕</button>
+      </div>
+      <form id="form-add-subject">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Year</label>
+            <select name="year" id="new-subj-year">
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3" selected>3rd Year</option>
+              <option value="4">4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester</label>
+            <select name="semester" id="new-subj-sem">
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
+              <option value="5" selected>5</option><option value="6">6</option>
+              <option value="7">7</option><option value="8">8</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Subject Code</label>
+            <input type="text" id="new-subj-code" placeholder="e.g. BCS502" required />
+          </div>
+          <div class="form-group">
+            <label>Default Format</label>
+            <select id="new-subj-format">
+              <option value="descriptive">Descriptive VTU (SEE / CIE)</option>
+              <option value="omr">OMR / MCQ (A, B, C, D)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Subject Name</label>
+          <input type="text" id="new-subj-name" placeholder="e.g. Computer Networks" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="modal-add-subject">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: UPLOAD PYQ -->
+  <div class="modal-backdrop" id="modal-upload-pyq">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Upload Previous Year Question Paper</h2>
+        <button class="icon-close" data-close="modal-upload-pyq">✕</button>
+      </div>
+      <form id="form-upload-pyq">
+        <div class="form-group">
+          <label>Exam Session Label</label>
+          <input type="text" id="pyq-session-input" value="June/July 2025" required />
+        </div>
+        <div class="form-group">
+          <label>PYQ File (.pdf, .docx, .txt)</label>
+          <input type="file" id="pyq-file-input" accept=".pdf,.docx,.txt" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="modal-upload-pyq">Cancel</button>
+          <button type="submit" class="btn btn-primary">Parse &amp; Index PYQ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD QUESTION -->
+  <div class="modal-backdrop" id="modal-add-question">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Add Custom Question</h2>
+        <button class="icon-close" data-close="modal-add-question">✕</button>
+      </div>
+      <form id="form-add-question">
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Module</label>
+            <select id="cq-mod">
+              <option value="1">Module 1</option><option value="2">Module 2</option>
+              <option value="3">Module 3</option><option value="4">Module 4</option>
+              <option value="5">Module 5</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Marks</label>
+            <input type="number" id="cq-marks" value="10" min="1" max="20" />
+          </div>
+          <div class="form-group">
+            <label>Bloom's Level</label>
+            <select id="cq-bloom">
+              <option value="L1">L1 Remember</option><option value="L2">L2 Understand</option>
+              <option value="L3" selected>L3 Apply</option><option value="L4">L4 Analyze</option>
+              <option value="L5">L5 Evaluate</option><option value="L6">L6 Create</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Question Text</label>
+          <textarea id="cq-text" rows="3" placeholder="Enter question statement..." required></textarea>
+        </div>
+        <label class="toggle-row mb-sm">
+          <input type="checkbox" id="cq-is-mcq" />
+          <span>OMR / MCQ Question (with A, B, C, D options)</span>
+        </label>
+        <div id="cq-mcq-fields" style="display:none;">
+          <div class="form-row-2">
+            <input type="text" id="cq-opt-0" placeholder="Option A" />
+            <input type="text" id="cq-opt-1" placeholder="Option B" />
+            <input type="text" id="cq-opt-2" placeholder="Option C" />
+            <input type="text" id="cq-opt-3" placeholder="Option D" />
+          </div>
+          <div class="form-group mt-sm">
+            <label>Correct Option</label>
+            <select id="cq-correct">
+              <option value="0">Option A</option><option value="1">Option B</option>
+              <option value="2">Option C</option><option value="3">Option D</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close="modal-add-question">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to Subject Bank</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TRACKPAD DIAGRAM PAD -->
+  <div class="modal-backdrop" id="modal-diagram-pad">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>✏️ Trackpad Question &amp; Diagram Editor</h2>
+        <button class="icon-close" data-close="modal-diagram-pad">✕</button>
+      </div>
+
+      <div class="form-row-3 mb-sm">
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Edit Question Text</label>
+          <textarea id="pad-question-text" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Marks &amp; Bloom's</label>
+          <div class="form-row-2">
+            <input type="number" id="pad-question-marks" min="1" max="20" />
+            <select id="pad-question-bloom">
+              <option value="L1">L1</option><option value="L2">L2</option>
+              <option value="L3">L3</option><option value="L4">L4</option>
+              <option value="L5">L5</option><option value="L6">L6</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="pad-toolbar">
+        <div class="pad-group">
+          <button type="button" class="pad-tool active" data-tool="pen">✏️ Pen</button>
+          <button type="button" class="pad-tool" data-tool="eraser">🧽 Eraser</button>
+          <button type="button" class="pad-tool" data-tool="text">🔤 Label</button>
+        </div>
+        <div class="pad-group">
+          <span class="pad-lbl">Stamps:</span>
+          <button type="button" class="pad-tool" data-tool="stamp-state">◯ State</button>
+          <button type="button" class="pad-tool" data-tool="stamp-accept">◎ Accept</button>
+          <button type="button" class="pad-tool" data-tool="stamp-arrow">➝ Arrow</button>
+          <button type="button" class="pad-tool" data-tool="stamp-box">▭ Block/Gate</button>
+          <button type="button" class="pad-tool" data-tool="stamp-resistor">⚡ Circuit/Gate</button>
+        </div>
+        <div class="pad-group">
+          <input type="color" id="pad-color" value="#1e293b" title="Stroke Color" />
+          <button type="button" class="btn btn-sm btn-outline" id="pad-undo">↩ Undo</button>
+          <button type="button" class="btn btn-sm btn-outline" id="pad-clear">🗑 Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="diagram-canvas" width="760" height="300"></canvas>
+      </div>
+      <p class="muted small mt-sm">Draw directly with your laptop trackpad or click a Stamp tool (State, Accept, Arrow, Block, Circuit) and click on the pad to place crisp engineering diagrams.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-close="modal-diagram-pad">Cancel</button>
+        <button type="button" class="btn btn-primary" id="pad-save-btn">💾 Save Diagram &amp; Question</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="toast-box"></div>
+
+  <script src="/static/app.js?v=20261203c"></script>
+</body>
+</html>
